@@ -1,0 +1,33 @@
+"""
+Application settings loaded from environment variables (or a `.env` file).
+
+`pydantic-settings` automatically reads the DATABASE_URL and CORS_ORIGINS
+env vars.  The `.env` file is optional — Docker Compose injects the values
+directly via the `environment:` block in docker-compose.yml.
+
+The module-level `settings` singleton is imported everywhere configuration
+is needed so there is a single source of truth.
+"""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All runtime configuration for the API service."""
+
+    database_url: str = "postgresql+asyncpg://postgres:postgres@db:5432/ollive"
+    cors_origins: str = "http://localhost:5173"
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Split the comma-separated CORS_ORIGINS string into a list.
+
+        Supports multiple origins, e.g. `http://localhost:5173,https://app.example.com`.
+        """
+        return [o.strip() for o in self.cors_origins.split(",")]
+
+
+# Module-level singleton — imported by other modules as `from app.config import settings`.
+settings = Settings()

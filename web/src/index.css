@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --color-olive-50: #f7f8f0;
+  --color-olive-100: #edf0dc;
+  --color-olive-200: #dae2bb;
+  --color-olive-300: #bece8e;
+  --color-olive-400: #a0b563;
+  --color-olive-500: #849c47;
+  --color-olive-600: #687c36;
+  --color-olive-700: #506030;
+  --color-olive-800: #404d28;
+  --color-olive-900: #374225;
+  --color-olive-950: #1c2310;
+}
