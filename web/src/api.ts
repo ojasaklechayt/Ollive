@@ -12,7 +12,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-import type { Conversation, ConversationWithMessages, ProviderKey } from "./types";
+import type { Conversation, ConversationWithMessages, MetricsSummary, ProviderKey } from "./types";
 
 export const api = {
   conversations: {
@@ -41,5 +41,9 @@ export const api = {
       fetch(`${BASE}/settings/providers/${provider}`, { method: "DELETE" }),
     test: (provider: string) =>
       req<{ ok: boolean }>(`/settings/providers/${provider}/test`, { method: "POST" }),
+  },
+  metrics: {
+    summary: (window = "1h", groupBy = "model") =>
+      req<MetricsSummary>(`/metrics/summary?window=${window}&group_by=${groupBy}`),
   },
 };

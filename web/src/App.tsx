@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, NavLink, Navigate } from "react-router-dom";
 import Chat from "./pages/Chat";
+import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
 
 export default function App() {
@@ -17,6 +18,14 @@ export default function App() {
             Chat
           </NavLink>
           <NavLink
+            to="/dashboard"
+            className={({ isActive }) =>
+              isActive ? "text-olive-700 border-b-2 border-olive-600 pb-1" : "text-gray-500 hover:text-gray-800"
+            }
+          >
+            Dashboard
+          </NavLink>
+          <NavLink
             to="/settings"
             className={({ isActive }) =>
               isActive ? "text-olive-700 border-b-2 border-olive-600 pb-1" : "text-gray-500 hover:text-gray-800"
@@ -30,6 +39,7 @@ export default function App() {
             <Route path="/" element={<Navigate to="/chat" replace />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/chat/:id" element={<Chat />} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </div>
