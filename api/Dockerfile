@@ -4,10 +4,11 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1
-COPY pyproject.toml ./
+COPY sdk/ /sdk/
+COPY api/pyproject.toml ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --no-install-project
-COPY . .
+COPY api/ .
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync
 EXPOSE 8000

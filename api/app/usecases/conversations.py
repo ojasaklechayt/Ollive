@@ -19,6 +19,9 @@ from collections.abc import AsyncGenerator
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from llm_sdk.instrumented import CallContext
+from llm_sdk.previews import truncate
+
 from app.db import AsyncSessionLocal
 from app.db.repositories import conversations as conv_repo
 from app.db.repositories import providers as prov_repo
@@ -122,12 +125,17 @@ async def stream_message(
 
     provider = get_provider(provider_name)
     cancel_event = register_cancel_event(conv_id_str)
+    ctx = CallContext(
+        conversation_id=conversation_id,
+        message_id=uuid.UUID(message_id),
+        input_preview=truncate(content),
+    )
 
     async def event_generator() -> AsyncGenerator[dict, None]:
         accumulated: list[str] = []
         finish_reason = "stop"
         try:
-            async for chunk in provider.stream(history, model, api_key):
+            async for chunk in provider.stream(history, model, api_key, context=ctx):
                 if cancel_event.is_set():
                     finish_reason = "cancelled"
                     break
