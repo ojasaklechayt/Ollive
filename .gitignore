@@ -1,10 +1,35 @@
+# Environment
 .env
+.env.local
+.env.*.local
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
 .venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / pnpm
 node_modules/
+.pnpm-store/
 dist/
 .vite/
+*.tsbuildinfo
+
+# OS
 .DS_Store
-*.egg-info/
-.pytest_cache/
+Thumbs.db
+
+# Docker volumes (if accidentally materialised locally)
+db_data/
+
+# Secrets
+k8s/secret.yaml
+*.pem
+*.key
