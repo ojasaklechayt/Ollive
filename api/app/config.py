@@ -17,6 +17,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://postgres:postgres@db:5432/ollive"
     cors_origins: str = "http://localhost:5173"
+    ingest_base_url: str = "http://localhost:8000"
+    redis_url: str = "redis://redis:6379"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
