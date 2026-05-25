@@ -116,10 +116,15 @@ def _build_event(
 
     usage: TokenUsage | None = None
     if usage_data is not None:
+        prompt = getattr(usage_data, "prompt_tokens", None)
+        completion = getattr(usage_data, "completion_tokens", None)
+        total = getattr(usage_data, "total_tokens", None)
+        if total is None and (prompt is not None or completion is not None):
+            total = (prompt or 0) + (completion or 0)
         usage = TokenUsage(
-            prompt_tokens=getattr(usage_data, "prompt_tokens", None),
-            completion_tokens=getattr(usage_data, "completion_tokens", None),
-            total_tokens=getattr(usage_data, "total_tokens", None),
+            prompt_tokens=prompt,
+            completion_tokens=completion,
+            total_tokens=total,
         )
 
     return InferenceEvent(
