@@ -4,6 +4,12 @@ A multi-provider LLM chatbot with token-by-token streaming, an event-driven infe
 
 ---
 
+## Demo
+
+[![Watch the demo](https://img.youtube.com/vi/P61TrKIgnLs/maxresdefault.jpg)](https://www.youtube.com/watch?v=P61TrKIgnLs)
+
+---
+
 ## Setup
 
 ### Prerequisites
