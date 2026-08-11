@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 
+import redis.asyncio as aioredis
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -14,8 +15,10 @@ from app.sdk_setup import dispatcher
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await dispatcher.start()
+    app.state.redis = aioredis.from_url(settings.redis_url, decode_responses=False)
     yield
     await dispatcher.stop()
+    await app.state.redis.aclose()
 
 
 app = FastAPI(title="Ollive API", version="0.1.0", lifespan=lifespan)
