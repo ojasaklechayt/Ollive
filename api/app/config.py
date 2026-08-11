@@ -20,6 +20,15 @@ class Settings(BaseSettings):
     ingest_base_url: str = "http://localhost:8000"
     redis_url: str = "redis://redis:6379"
 
+    # Per-provider rate limits (None = unlimited). Env vars are auto-derived from
+    # field names: RATE_LIMIT_ANTHROPIC_REQUESTS, RATE_LIMIT_ANTHROPIC_TOKENS, etc.
+    rate_limit_anthropic_requests: int | None = None
+    rate_limit_anthropic_tokens: int | None = None
+    rate_limit_openai_requests: int | None = None
+    rate_limit_openai_tokens: int | None = None
+    rate_limit_gemini_requests: int | None = None
+    rate_limit_gemini_tokens: int | None = None
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
