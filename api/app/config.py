@@ -9,6 +9,7 @@ The module-level `settings` singleton is imported everywhere configuration
 is needed so there is a single source of truth.
 """
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,8 +20,16 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     ingest_base_url: str = "http://localhost:8000"
     redis_url: str = "redis://redis:6379"
+    ingest_token: str  # required — process exits if INGEST_TOKEN is missing or empty
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("ingest_token", mode="before")
+    @classmethod
+    def ingest_token_not_empty(cls, v: object) -> object:
+        if not str(v).strip():
+            raise ValueError("INGEST_TOKEN must not be empty")
+        return v
 
     @property
     def cors_origins_list(self) -> list[str]:
