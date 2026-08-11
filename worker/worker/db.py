@@ -1,10 +1,11 @@
 import asyncpg
+import asyncpg.pool
 
 from llm_sdk.events import InferenceEvent
 
 
 async def insert_inference_log(
-    conn: asyncpg.Connection,
+    conn: asyncpg.Connection | asyncpg.pool.PoolConnectionProxy,
     event: InferenceEvent,
     input_preview: str,
     output_preview: str,

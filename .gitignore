@@ -33,3 +33,4 @@ db_data/
 k8s/secret.yaml
 *.pem
 *.key
+.mindlap/config.json
