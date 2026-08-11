@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     ingest_base_url: str = "http://localhost:8000"
     redis_url: str = "redis://redis:6379"
+    redis_stream_maxlen: int = 100000
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
