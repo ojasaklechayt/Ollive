@@ -32,6 +32,7 @@ from app.routes.http_schemas import (
     ConversationWithMessages,
     MessageResponse,
 )
+from app.sdk_setup import rate_limiter
 from app.streaming import cancel_stream as _cancel, register_cancel_event, unregister_cancel_event
 
 
@@ -113,6 +114,15 @@ async def stream_message(
     provider_name = conv.provider
     model = conv.model
 
+    call_id = str(uuid.uuid4())
+    rl_check = await rate_limiter.check_request(provider_name, call_id)
+    if not rl_check.accepted:
+        raise HTTPException(
+            status_code=429,
+            detail=f"rate limit exceeded: {rl_check.reason}",
+            headers={"Retry-After": str(rl_check.retry_after)},
+        )
+
     await conv_repo.create_message(db, conversation_id, "user", content)
     history = await conv_repo.get_messages(db, conversation_id)
     assistant_msg = await conv_repo.create_message(db, conversation_id, "assistant", "")
@@ -134,6 +144,7 @@ async def stream_message(
     async def event_generator() -> AsyncGenerator[dict, None]:
         accumulated: list[str] = []
         finish_reason = "stop"
+        total_tokens = 0
         try:
             async for chunk in provider.stream(history, model, api_key, context=ctx):
                 if cancel_event.is_set():
@@ -149,6 +160,9 @@ async def stream_message(
                     }
                 if chunk.finish_reason:
                     finish_reason = chunk.finish_reason
+                if chunk.usage:
+                    u = chunk.usage
+                    total_tokens = (u.prompt_tokens or 0) + (u.completion_tokens or 0)
         except Exception as e:
             finish_reason = "error"
             yield {"event": "error", "data": json.dumps({"error": str(e)})}
@@ -174,6 +188,7 @@ async def stream_message(
                     await save_db.commit()
                 except Exception:
                     await save_db.rollback()
+            await rate_limiter.record_tokens(provider_name, call_id, total_tokens)
             unregister_cancel_event(conv_id_str)
 
     return event_generator()

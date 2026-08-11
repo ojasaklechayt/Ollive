@@ -8,13 +8,15 @@ from app.routes.conversations import router as conversations_router
 from app.routes.ingest import router as ingest_router
 from app.routes.metrics import router as metrics_router
 from app.routes.settings import router as settings_router
-from app.sdk_setup import dispatcher
+from app.sdk_setup import dispatcher, rate_limiter
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await dispatcher.start()
+    await rate_limiter.start()
     yield
+    await rate_limiter.stop()
     await dispatcher.stop()
 
 

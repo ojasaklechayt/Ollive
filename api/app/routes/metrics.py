@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.sdk_setup import rate_limiter
 
 router = APIRouter(prefix="/metrics", tags=["metrics"])
 
@@ -154,6 +155,11 @@ async def metrics_summary(
             for r in ts_rows
         ],
     }
+
+
+@router.get("/rate-limits")
+async def rate_limits_metrics():
+    return await rate_limiter.get_stats()
 
 
 def _maybe_int(v) -> int | None:
