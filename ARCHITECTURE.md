@@ -116,7 +116,8 @@ The SDK emits events asynchronously. The `AsyncQueueDispatcher` ensures:
 - `XAUTOCLAIM` handles worker failures: messages idle for >60 s are reclaimed by the next available worker.
 
 ### Redis Streams
-- Stream length grows unboundedly by default. In production, add `MAXLEN ~100000` to `XADD` calls (approximate trimming) or a separate trim job.
+- Every `XADD` call uses approximate trimming (`MAXLEN ~100000` by default). The default of **100 000** entries is chosen to safely exceed the 60 s `XAUTOCLAIM` recovery window: even at 1 000 events/s the stream holds at least 100 s of data, ensuring in-flight messages are never evicted before a recovering worker can reclaim them.
+- Tune the cap via the `REDIS_STREAM_MAXLEN` environment variable (integer, must be > 0). Set it lower to reduce Redis memory use in low-throughput deployments; set it higher if your `XAUTOCLAIM` idle timeout is extended or your event rate is very high. The value is read once at API startup from `app.config.Settings.redis_stream_maxlen`.
 - For very high throughput, shard into multiple streams by provider or conversation prefix.
 
 ### Postgres

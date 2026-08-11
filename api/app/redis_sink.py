@@ -10,8 +10,9 @@ _STREAM = "stream:inference"
 
 
 class RedisSink:
-    def __init__(self, redis_url: str) -> None:
+    def __init__(self, redis_url: str, maxlen: int = 100000) -> None:
         self._redis_url = redis_url
+        self._maxlen = maxlen
         self._client: aioredis.Redis | None = None
 
     async def start(self) -> None:
@@ -26,6 +27,11 @@ class RedisSink:
         if not self._client:
             return
         try:
-            await self._client.xadd(_STREAM, {"event": event.model_dump_json()})
+            await self._client.xadd(
+                _STREAM,
+                {"event": event.model_dump_json()},
+                maxlen=self._maxlen,
+                approximate=True,
+            )
         except Exception as exc:
             logger.warning("RedisSink XADD failed: %s", exc)
