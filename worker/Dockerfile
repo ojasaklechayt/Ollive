@@ -5,10 +5,11 @@ ENV PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1
 COPY sdk/ /sdk/
-COPY worker/pyproject.toml ./
+COPY persistence/ /persistence/
+COPY worker/pyproject.toml worker/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --no-install-project
+    uv sync --locked --no-install-project
 COPY worker/ .
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync
+    uv sync --locked
 CMD ["uv", "run", "python", "-m", "worker.main"]

@@ -17,10 +17,12 @@ dependencies = [
     "openai>=1.54",
     "anthropic>=0.39",
     "ollive-llm-sdk",
+    "ollive-persistence",
 ]
 
 [tool.uv.sources]
 ollive-llm-sdk = { path = "../sdk", editable = true }
+ollive-persistence = { path = "../persistence", editable = true }
 
 [build-system]
 requires = ["hatchling"]

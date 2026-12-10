@@ -2,9 +2,10 @@ import asyncio
 import logging
 import socket
 
-import asyncpg
 import redis.asyncio as aioredis
 from pydantic import ValidationError
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from llm_sdk.events import InferenceEvent
 from worker.config import settings
@@ -22,7 +23,7 @@ IDLE_THRESHOLD_MS = 60_000
 
 async def _process(
     r: aioredis.Redis,
-    pg: asyncpg.Connection,
+    sessions: async_sessionmaker[AsyncSession],
     msg_id: str,
     fields: dict[str, str],
 ) -> None:
@@ -41,7 +42,9 @@ async def _process(
     redacted = bool(redaction_types)
 
     try:
-        await insert_inference_log(pg, event, input_text, output_text, redacted, redaction_types)
+        await insert_inference_log(
+            sessions, event, input_text, output_text, redacted, redaction_types
+        )
     except Exception as exc:
         logger.error("DB insert failed event_id=%s: %s", event.event_id, exc)
         return  # do not ACK — XAUTOCLAIM will redeliver after idle threshold
@@ -50,16 +53,9 @@ async def _process(
     logger.debug("Processed event_id=%s redacted=%s", event.event_id, redacted)
 
 
-async def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s %(message)s",
-    )
-    logger.info("Starting ingestion worker consumer=%s", CONSUMER)
-
-    r = aioredis.from_url(settings.redis_url, decode_responses=True)
-    pg = await asyncpg.connect(settings.asyncpg_dsn)
-
+async def _consume(
+    r: aioredis.Redis, sessions: async_sessionmaker[AsyncSession]
+) -> None:
     try:
         await r.xgroup_create(STREAM, GROUP, id="$", mkstream=True)
         logger.info("Created consumer group %s on %s", GROUP, STREAM)
@@ -81,7 +77,7 @@ async def main() -> None:
             stuck = result[1] if result else []
             for msg_id, fields in stuck:
                 logger.warning("Reclaiming stuck message id=%s", msg_id)
-                await _process(r, pg, msg_id, fields)
+                await _process(r, sessions, msg_id, fields)
         except Exception as exc:
             logger.warning("xautoclaim error: %s", exc)
 
@@ -103,7 +99,28 @@ async def main() -> None:
 
         for _stream_name, messages in results:
             for msg_id, fields in messages:
-                await _process(r, pg, msg_id, fields)
+                await _process(r, sessions, msg_id, fields)
+
+
+async def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    logger.info("Starting ingestion worker consumer=%s", CONSUMER)
+
+    database_url = make_url(settings.database_url)
+    if database_url.drivername in {"postgres", "postgresql"}:
+        database_url = database_url.set(drivername="postgresql+asyncpg")
+    engine = create_async_engine(database_url, hide_parameters=True)
+    sessions = async_sessionmaker(engine)
+    try:
+        async with engine.connect():
+            pass  # Check database connectivity before consuming events.
+        async with aioredis.from_url(settings.redis_url, decode_responses=True) as r:
+            await _consume(r, sessions)
+    finally:
+        await engine.dispose()
 
 
 if __name__ == "__main__":
