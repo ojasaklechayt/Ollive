@@ -1,4 +1,4 @@
-from ollive_persistence.inference_log import InferenceLog
+from ollive_persistence.model import InferenceLog
 
 from .conversation import Conversation
 from .message import Message

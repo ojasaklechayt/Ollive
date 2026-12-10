@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from llm_sdk.events import InferenceEvent
 
-from .inference_log import InferenceLog
+from .model import InferenceLog
 
 
 async def insert_inference_log(
