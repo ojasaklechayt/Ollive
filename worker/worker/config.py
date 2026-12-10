@@ -7,9 +7,5 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    @property
-    def asyncpg_dsn(self) -> str:
-        return self.database_url.replace("postgresql+asyncpg://", "postgresql://")
-
 
 settings = Settings()

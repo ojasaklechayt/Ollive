@@ -26,7 +26,7 @@ Redis Streams
 Ingestion worker
   │  1. Parse + validate (Pydantic)
   │  2. PII redaction (regex)
-  │  3. asyncpg INSERT into inference_logs
+  │  3. SQLAlchemy INSERT into inference_logs and commit
   │  4. XACK
   ▼
 Postgres
@@ -112,7 +112,7 @@ The SDK emits events asynchronously. The `AsyncQueueDispatcher` ensures:
 
 ### Ingestion worker
 - Redis consumer groups support multiple workers reading from the same stream concurrently. Spin up N worker containers — Redis distributes messages across them automatically.
-- The current implementation uses one `asyncpg.Connection` per worker. For high throughput, replace with an `asyncpg` connection pool or pgBouncer.
+- Each worker uses a SQLAlchemy async engine with the `asyncpg` driver. The worker commits each insert before acknowledging its Redis entry.
 - `XAUTOCLAIM` handles worker failures: messages idle for >60 s are reclaimed by the next available worker.
 
 ### Redis Streams

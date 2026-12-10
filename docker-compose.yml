@@ -39,6 +39,7 @@ services:
     volumes:
       - ./api:/app
       - ./sdk:/sdk
+      - ./persistence:/persistence
       - api_venv:/app/.venv
     command: sh -c "uv run alembic upgrade head && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
 
@@ -56,6 +57,7 @@ services:
     volumes:
       - ./worker:/app
       - ./sdk:/sdk
+      - ./persistence:/persistence
       - worker_venv:/app/.venv
 
   web:

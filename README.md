@@ -208,6 +208,7 @@ ollive/
 │       ├── instrumented.py     # InstrumentedProvider wrapper + TTFT / token capture
 │       ├── previews.py         # safe truncation helper
 │       └── transport.py        # AsyncQueueDispatcher + EventSink protocol
+├── persistence/                # Shared SQLAlchemy inference-log model and insert
 ├── api/                        # FastAPI backend (uv)
 │   ├── Dockerfile
 │   ├── app/
@@ -220,10 +221,10 @@ ollive/
 │   │   ├── usecases/           # business logic layer
 │   │   └── db/                 # models, engine, session, repositories
 │   └── migrations/             # Alembic revisions
-├── worker/                     # Ingestion worker (asyncpg + redis-py)
+├── worker/                     # Ingestion worker (SQLAlchemy + redis-py)
 │   └── worker/
 │       ├── main.py             # XREADGROUP consumer loop + XAUTOCLAIM
-│       ├── db.py               # asyncpg INSERT into inference_logs
+│       ├── db.py               # Transaction for writing each inference log
 │       ├── redaction.py        # PII regex pass
 │       └── config.py
 └── web/                        # React 18 + Vite 5 + Tailwind v4 (pnpm)

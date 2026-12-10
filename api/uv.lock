@@ -693,6 +693,7 @@ dependencies = [
     { name = "google-genai" },
     { name = "httpx" },
     { name = "ollive-llm-sdk" },
+    { name = "ollive-persistence" },
     { name = "openai" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -711,6 +712,7 @@ requires-dist = [
     { name = "google-genai", specifier = ">=0.8" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "ollive-llm-sdk", editable = "../sdk" },
+    { name = "ollive-persistence", editable = "../persistence" },
     { name = "openai", specifier = ">=1.54" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
@@ -733,6 +735,21 @@ dependencies = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "pydantic", specifier = ">=2.9" },
+]
+
+[[package]]
+name = "ollive-persistence"
+version = "0.1.0"
+source = { editable = "../persistence" }
+dependencies = [
+    { name = "ollive-llm-sdk" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "ollive-llm-sdk", editable = "../sdk" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0" },
 ]
 
 [[package]]

@@ -2,11 +2,10 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import Numeric, case, cast, extract, func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from llm_sdk.events import InferenceEvent
+from ollive_persistence.inference_logs import insert_inference_log as upsert_inference_log
 
 from app.db.models import InferenceLog
 
@@ -14,34 +13,6 @@ _METRICS_GROUP_COLUMNS = {
     "model": InferenceLog.model,
     "provider": InferenceLog.provider,
 }
-
-
-async def upsert_inference_log(db: AsyncSession, event: InferenceEvent) -> None:
-    statement = (
-        insert(InferenceLog)
-        .values(
-            event_id=event.event_id,
-            conversation_id=event.conversation_id,
-            message_id=event.message_id,
-            provider=event.provider,
-            model=event.model,
-            status=event.status,
-            started_at=event.started_at,
-            ended_at=event.ended_at,
-            latency_ms=event.latency_ms,
-            ttft_ms=event.ttft_ms,
-            prompt_tokens=event.usage.prompt_tokens if event.usage else None,
-            completion_tokens=event.usage.completion_tokens if event.usage else None,
-            total_tokens=event.usage.total_tokens if event.usage else None,
-            error_type=event.error_type,
-            error_message=event.error_message,
-            input_preview=event.input_preview,
-            output_preview=event.output_preview,
-            sdk_version=event.sdk_version,
-        )
-        .on_conflict_do_nothing(index_elements=[InferenceLog.event_id])
-    )
-    await db.execute(statement)
 
 
 def _error_count():

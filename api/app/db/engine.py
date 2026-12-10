@@ -8,7 +8,8 @@ from — Alembic reads `Base.metadata` to generate migrations.
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase
+
+from ollive_persistence.base import Base as Base
 
 from app.config import settings
 
@@ -18,7 +19,3 @@ engine = create_async_engine(settings.database_url, echo=False)
 # expire_on_commit=False keeps ORM objects usable after a commit without
 # triggering lazy loads (important for async — lazy loads raise errors).
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
-
-
-class Base(DeclarativeBase):
-    """Shared declarative base for all ORM models."""
