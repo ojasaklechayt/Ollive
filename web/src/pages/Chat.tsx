@@ -6,6 +6,7 @@ import ConversationList from "../components/ConversationList";
 import MessageList from "../components/MessageList";
 import Composer from "../components/Composer";
 import ProviderPicker from "../components/ProviderPicker";
+import { extractCompleteEvents } from "../lib/sseBuffer";
 
 export default function Chat() {
   const { id } = useParams<{ id: string }>();
@@ -13,6 +14,7 @@ export default function Chat() {
   const [conv, setConv] = useState<ConversationWithMessages | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [streamText, setStreamText] = useState("");
+  const [streamError, setStreamError] = useState<string | null>(null);
   const [listRefresh, setListRefresh] = useState(0);
   const esRef = useRef<EventSource | null>(null);
 
@@ -52,6 +54,7 @@ export default function Chat() {
     if (!id || !conv) return;
     stopStream();
     setStreamText("");
+    setStreamError(null);
     setStreaming(true);
 
     // Optimistically add the user message to the list
@@ -78,37 +81,42 @@ export default function Chat() {
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
+    let buffer = "";
     let accText = "";
     let currentMsgId = "";
+
+    function processEvents(buf: string): string {
+      const { events, remaining } = extractCompleteEvents(buf);
+      for (const { eventType, data } of events) {
+        try {
+          const parsed = JSON.parse(data);
+          if (eventType === "chunk") {
+            accText += parsed.delta ?? "";
+            currentMsgId = parsed.message_id ?? "";
+            setStreamText(accText);
+          } else if (eventType === "done" || eventType === "error") {
+            break;
+          }
+        } catch {
+          setStreamError("Stream error: received a malformed event.");
+        }
+      }
+      return remaining;
+    }
 
     try {
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
 
-        const text = decoder.decode(value, { stream: true });
-        const lines = text.split("\n");
-
-        let eventType = "";
-        for (const line of lines) {
-          if (line.startsWith("event: ")) {
-            eventType = line.slice(7).trim();
-          } else if (line.startsWith("data: ")) {
-            const data = line.slice(6).trim();
-            try {
-              const parsed = JSON.parse(data);
-              if (eventType === "chunk") {
-                accText += parsed.delta ?? "";
-                currentMsgId = parsed.message_id ?? "";
-                setStreamText(accText);
-              } else if (eventType === "done" || eventType === "error") {
-                break;
-              }
-            } catch {
-              // ignore parse errors
-            }
-          }
+        if (done) {
+          // Flush any bytes held by the decoder and process the final event block
+          buffer += decoder.decode();
+          processEvents(buffer + "\n\n");
+          break;
         }
+
+        buffer += decoder.decode(value, { stream: true });
+        buffer = processEvents(buffer);
       }
     } catch {
       // stream ended or cancelled
@@ -119,7 +127,7 @@ export default function Chat() {
       const updated = await api.conversations.get(id);
       setConv(updated);
       setListRefresh((n) => n + 1);
-      void currentMsgId; // used above
+      void currentMsgId; // assigned in processEvents above
     }
   }
 
@@ -142,6 +150,11 @@ export default function Chat() {
               messages={conv.messages}
               streamingContent={streaming ? streamText : undefined}
             />
+            {streamError && (
+              <div className="mx-4 mb-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shrink-0">
+                {streamError}
+              </div>
+            )}
             <Composer
               onSend={handleSend}
               onCancel={handleCancel}
